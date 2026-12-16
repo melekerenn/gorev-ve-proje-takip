@@ -1,0 +1,23 @@
+# Derleme dosyalari
+bin/
+obj/
+
+# Editor dosyalari
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Veritabani dosyalari
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Yerel JSON kayitlari
+/Konsol/Veriler/
+/Web/Veriler/
+
+# Gecici dosyalar
+*.log
+*.tmp
