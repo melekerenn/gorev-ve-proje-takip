@@ -1,0 +1,203 @@
+@model ProjeYonetimi
+
+@{
+    ViewData["Title"] = "Çalışanlar";
+
+    string arama = ViewBag.Arama ?? "";
+
+    var calisanlar = Model.Calisanlar
+        .Where(c =>
+            string.IsNullOrWhiteSpace(arama) ||
+            c.Eslesir(arama))
+        .ToList();
+}
+
+<div class="page-heading">
+
+    <div>
+        <h1>Çalışanlar</h1>
+        <p>Ekibinizi ve çalışanların iş yükünü yönetin.</p>
+    </div>
+
+    <button type="button"
+            class="btn btn-primary"
+            onclick="document.getElementById('calisanFormu').showModal()">
+        + Yeni Çalışan
+    </button>
+
+</div>
+
+<dialog id="calisanFormu" class="modal-form">
+
+    <div class="section-heading">
+
+        <h2>Yeni Çalışan Ekle</h2>
+
+        <button type="button"
+                class="btn btn-secondary"
+                onclick="document.getElementById('calisanFormu').close()">
+            Kapat
+        </button>
+
+    </div>
+
+    <form asp-action="Ekle"
+          method="post"
+          class="form-grid">
+
+        <label>Ad Soyad</label>
+
+        <input type="text"
+               name="adSoyad"
+               placeholder="Çalışanın adı ve soyadı"
+               required />
+
+        <label>Unvan</label>
+
+        <input type="text"
+               name="unvan"
+               placeholder="Örn. Yazılım Geliştirici"
+               required />
+
+        <button type="submit" class="btn btn-primary">
+            Çalışanı Kaydet
+        </button>
+
+    </form>
+
+</dialog>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <span>Toplam Çalışan</span>
+        <h2>@Model.Calisanlar.Count</h2>
+    </div>
+
+    <div class="stat-card">
+        <span>Aktif Atanmış İşler</span>
+        <h2>@Model.Calisanlar.Sum(c => c.AktifIsSayisi())</h2>
+    </div>
+
+    <div class="stat-card">
+        <span>İş Kapasitesi Dolu Çalışanlar</span>
+        <h2>
+            @Model.Calisanlar.Count(c => c.AktifIsSayisi() >= 5)
+        </h2>
+    </div>
+
+</div>
+
+<section class="panel">
+
+    <form asp-action="Index"
+          method="get"
+          class="filter-bar">
+
+        <input type="text"
+               name="arama"
+               value="@arama"
+               placeholder="Ad veya unvan ile ara..." />
+
+        <button type="submit" class="btn btn-primary">
+            Ara
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Temizle
+        </a>
+
+    </form>
+
+</section>
+
+<section class="panel">
+
+    <div class="section-heading">
+        <h2>Çalışan Listesi</h2>
+        <span>@calisanlar.Count çalışan</span>
+    </div>
+
+    @if (calisanlar.Count == 0)
+    {
+        <p>Çalışan bulunamadı.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Ad Soyad</th>
+                        <th>Unvan</th>
+                        <th>Aktif Görev</th>
+                        <th>Tamamlanan</th>
+                        <th>Toplam Görev</th>
+                        <th>İş Yükü</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var calisan in calisanlar)
+                    {
+                        int aktif = calisan.AktifIsSayisi();
+
+                        int tamamlanan = calisan.Isler.Count(
+                            i => i.Durum == IsDurumu.Tamamlandi);
+
+                        <tr>
+
+                            <td>@calisan.Id</td>
+
+                            <td>
+                                <strong>@calisan.AdSoyad</strong>
+                            </td>
+
+                            <td>@calisan.Unvan</td>
+
+                            <td>@aktif / 5</td>
+
+                            <td>@tamamlanan</td>
+
+                            <td>@calisan.Isler.Count</td>
+
+                            <td>
+
+                                <div class="progress-track">
+
+                                    <div class="progress-fill"
+                                         style="width: @(aktif * 20)%">
+                                    </div>
+
+                                </div>
+
+                                @if (aktif >= 5)
+                                {
+                                    <small class="text-danger">
+                                        Kapasite dolu
+                                    </small>
+                                }
+                                else
+                                {
+                                    <small class="text-success">
+                                        @(5 - aktif) görev alabilir
+                                    </small>
+                                }
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>

@@ -1,0 +1,201 @@
+@model ProjeYonetimi
+
+@{
+    ViewData["Title"] = "Raporlar";
+
+    var gecikenler = Model.Projeler
+        .SelectMany(p => p.GecikenleriGetir().Select(i => new
+        {
+            Proje = p,
+            Is = i
+        }))
+        .OrderBy(k => k.Is.SonTarih)
+        .ToList();
+}
+
+<div class="page-heading">
+
+    <div>
+        <h1>Raporlar</h1>
+        <p>Proje performansını ve geciken görevleri inceleyin.</p>
+    </div>
+
+</div>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <span>Toplam Görev</span>
+        <h2>@Model.ToplamIsSayisi()</h2>
+    </div>
+
+    <div class="stat-card">
+        <span>Tamamlanan</span>
+        <h2 class="text-success">
+            @Model.TamamlananIsSayisi()
+        </h2>
+    </div>
+
+    <div class="stat-card">
+        <span>Geciken Görevler</span>
+        <h2 class="text-danger">
+            @Model.GecikenIsSayisi()
+        </h2>
+    </div>
+
+    <div class="stat-card">
+        <span>Genel İlerleme</span>
+        <h2>%@Model.GenelIlerlemeYuzdesi()</h2>
+    </div>
+
+</div>
+
+<section class="panel">
+
+    <div class="section-heading">
+        <h2>Proje Performansı</h2>
+    </div>
+
+    @if (Model.Projeler.Count == 0)
+    {
+        <p>Henüz kayıtlı proje bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Proje</th>
+                        <th>Toplam Görev</th>
+                        <th>Tamamlanan</th>
+                        <th>Geciken</th>
+                        <th>İlerleme</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var proje in Model.Projeler)
+                    {
+                        var yuzde = proje.IlerlemeYuzdesi();
+
+                        var cssYuzde = yuzde.ToString(
+                            System.Globalization.CultureInfo.InvariantCulture);
+
+                        <tr>
+
+                            <td>@proje.Ad</td>
+
+                            <td>@proje.IsKalemleri.Count</td>
+
+                            <td>@proje.TamamlananIsSayisi()</td>
+
+                            <td class="text-danger">
+                                @proje.GecikenleriGetir().Count
+                            </td>
+
+                            <td>
+
+                                <div class="progress-track">
+
+                                    <div class="progress-fill"
+                                         style="width: @(cssYuzde)%">
+                                    </div>
+
+                                </div>
+
+                                <small>%@yuzde</small>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>
+
+<section class="panel">
+
+    <div class="section-heading">
+        <h2>Geciken Görevler</h2>
+        <span>@gecikenler.Count kayıt</span>
+    </div>
+
+    @if (gecikenler.Count == 0)
+    {
+        <p class="text-success">
+            Geciken görev bulunmuyor.
+        </p>
+    }
+    else
+    {
+        <div class="table-responsive">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Görev Türü</th>
+                        <th>Başlık</th>
+                        <th>Proje</th>
+                        <th>Son Tarih</th>
+                        <th>Çalışan</th>
+                        <th>Gecikme</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var kayit in gecikenler)
+                    {
+                        <tr>
+
+                            <td>@kayit.Is.Id</td>
+
+                            <td>
+                                @(kayit.Is is Gorev
+                                    ? "Görev"
+                                    : kayit.Is is HataKaydi
+                                        ? "Hata Kaydı"
+                                        : "Araştırma")
+                            </td>
+
+                            <td>@kayit.Is.Baslik</td>
+
+                            <td>@kayit.Proje.Ad</td>
+
+                            <td>
+                                @kayit.Is.SonTarih.ToString("dd.MM.yyyy")
+                            </td>
+
+                            <td>
+                                @(kayit.Is.AtananCalisan?.AdSoyad
+                                    ?? "Atanmamış")
+                            </td>
+
+                            <td class="text-danger">
+                                @((DateTime.Today -
+                                    kayit.Is.SonTarih.Date).Days) gün
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>

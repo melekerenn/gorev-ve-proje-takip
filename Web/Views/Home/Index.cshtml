@@ -1,0 +1,132 @@
+﻿@model ProjeYonetimi
+
+@{
+    ViewData["Title"] = "Ana Sayfa";
+
+    var ilerleme = Model.GenelIlerlemeYuzdesi();
+
+    var ilerlemeCss = ilerleme.ToString(
+        System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Yönetim Paneli</h1>
+        <p>Projelerinizin genel durumunu takip edin.</p>
+    </div>
+
+    <a asp-controller="Projeler"
+       asp-action="Index"
+       class="btn btn-primary">
+        Projeleri Görüntüle
+    </a>
+</div>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <span>Toplam Proje</span>
+        <h2>@Model.Projeler.Count</h2>
+    </div>
+
+    <div class="stat-card">
+        <span>Toplam Görev</span>
+        <h2>@Model.ToplamIsSayisi()</h2>
+    </div>
+
+    <div class="stat-card">
+        <span>Tamamlanan</span>
+        <h2 class="text-success">
+            @Model.TamamlananIsSayisi()
+        </h2>
+    </div>
+
+    <div class="stat-card">
+        <span>Geciken</span>
+        <h2 class="text-danger">
+            @Model.GecikenIsSayisi()
+        </h2>
+    </div>
+
+    <div class="stat-card">
+        <span>Çalışanlar</span>
+        <h2>@Model.Calisanlar.Count</h2>
+    </div>
+
+</div>
+
+<section class="panel">
+
+    <div class="section-heading">
+        <h2>Genel İlerleme</h2>
+        <strong>%@ilerleme</strong>
+    </div>
+
+    <div class="progress-track">
+        <div class="progress-fill"
+             style="width: @(ilerlemeCss)%">
+        </div>
+    </div>
+
+    <p>
+        @Model.ToplamIsSayisi() görevden
+        @Model.TamamlananIsSayisi() tanesi tamamlandı.
+    </p>
+
+</section>
+
+<section class="panel">
+
+    <div class="section-heading">
+        <h2>Projelerim</h2>
+    </div>
+
+    @if (Model.Projeler.Count == 0)
+    {
+        <p>Henüz proje oluşturulmadı.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Proje Adı</th>
+                        <th>Görev Sayısı</th>
+                        <th>İlerleme</th>
+                        <th>İşlem</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var proje in Model.Projeler)
+                    {
+                        <tr>
+                            <td>@proje.Ad</td>
+
+                            <td>@proje.IsKalemleri.Count</td>
+
+                            <td>%@proje.IlerlemeYuzdesi()</td>
+
+                            <td>
+                                <a asp-controller="Gorevler"
+                                   asp-action="Index"
+                                   asp-route-projeId="@proje.Id"
+                                   class="btn btn-secondary">
+                                    Görevler
+                                </a>
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>

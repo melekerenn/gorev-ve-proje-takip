@@ -1,0 +1,619 @@
+@model ProjeYonetimi
+
+@{
+    ViewData["Title"] = "Görevler";
+
+    int? seciliProje = ViewBag.ProjeId;
+    string durum = ViewBag.Durum ?? "";
+    string arama = ViewBag.Arama ?? "";
+
+    var kayitlar = Model.Projeler
+        .SelectMany(p => p.IsKalemleri.Select(i => new
+        {
+            Proje = p,
+            Is = i
+        }))
+        .Where(k =>
+            !seciliProje.HasValue ||
+            k.Proje.Id == seciliProje.Value)
+        .Where(k =>
+            string.IsNullOrWhiteSpace(arama) ||
+            k.Is.Eslesir(arama))
+        .Where(k =>
+            string.IsNullOrEmpty(durum) ||
+            (durum == "Geciken"
+                ? k.Is.GeciktiMi()
+                : k.Is.Durum.ToString() == durum))
+        .ToList();
+}
+
+<div class="page-heading">
+
+    <div>
+        <h1>Görevler</h1>
+        <p>Görevlerinizi oluşturun, atayın ve takip edin.</p>
+    </div>
+
+    @if (Model.Projeler.Count > 0)
+    {
+        <button type="button"
+                class="btn btn-primary"
+                onclick="gorevFormunuAc()">
+            + Yeni Görev
+        </button>
+    }
+
+</div>
+
+@if (Model.Projeler.Count == 0)
+{
+    <section class="panel">
+
+        <p>Görev eklemek için önce proje oluşturmalısınız.</p>
+
+        <a asp-controller="Projeler"
+           asp-action="Index"
+           class="btn btn-primary">
+            Projeler Sayfasına Git
+        </a>
+
+    </section>
+}
+
+<dialog id="gorevFormu" class="modal-form">
+
+    <div class="section-heading">
+
+        <h2>Yeni Görev Oluştur</h2>
+
+        <button type="button"
+                class="btn btn-secondary"
+                onclick="document.getElementById('gorevFormu').close()">
+            Kapat
+        </button>
+
+    </div>
+
+    <form asp-action="Ekle"
+          method="post"
+          class="form-grid">
+
+        <label>Proje</label>
+
+        <select name="projeId" required>
+
+            @foreach (var proje in Model.Projeler)
+            {
+                <option value="@proje.Id"
+                        selected="@(seciliProje == proje.Id)">
+                    @proje.Ad
+                </option>
+            }
+
+        </select>
+
+        <label>Görev Türü</label>
+
+        <select name="tur"
+                id="gorevTuru"
+                onchange="turDegistir()">
+
+            <option value="1">Görev</option>
+            <option value="2">Hata Kaydı</option>
+            <option value="3">Araştırma</option>
+
+        </select>
+
+        <label>Başlık</label>
+
+        <input type="text"
+               name="baslik"
+               placeholder="Görev başlığını giriniz"
+               required />
+
+        <label>Açıklama</label>
+
+        <textarea name="aciklama"
+                  rows="3"
+                  placeholder="Görev açıklaması"></textarea>
+
+        <div id="oncelikAlani" class="form-grid">
+
+            <label>Öncelik</label>
+
+            <select name="oncelik"
+                    id="oncelikSecimi"
+                    onchange="teslimTarihiHesapla()">
+
+                <option value="1">Düşük</option>
+                <option value="2" selected>Orta</option>
+                <option value="3">Yüksek</option>
+
+            </select>
+
+        </div>
+
+        <div id="kritikAlani" hidden>
+
+            <label>
+
+                <input type="checkbox"
+                       name="kritikMi"
+                       id="kritikSecimi"
+                       value="true"
+                       onchange="teslimTarihiHesapla()" />
+
+                Kritik hata
+
+            </label>
+
+        </div>
+
+        <div id="konuAlani" class="form-grid" hidden>
+
+            <label>Araştırma Konusu</label>
+
+            <input type="text"
+                   id="arastirmaKonusu"
+                   name="konu"
+                   placeholder="Araştırma konusunu giriniz" />
+
+        </div>
+
+        <!-- OTOMATİK TESLİM SÜRESİ -->
+
+        <div style="background: #111827;
+                    border: 1px solid #46516b;
+                    border-radius: 8px;
+                    padding: 16px;
+                    margin-top: 8px;">
+
+            <div style="display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 10px;">
+
+                <span>Teslim Süresi</span>
+
+                <strong id="teslimSuresi"
+                        style="color: #c4b5fd;">
+                    7 gün
+                </strong>
+
+            </div>
+
+            <hr style="border: 0;
+                       border-top: 1px solid #303950;
+                       margin: 12px 0;" />
+
+            <div style="display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 10px;">
+
+                <span>Son Teslim Tarihi</span>
+
+                <strong id="sonTeslimTarihi"
+                        style="color: #c4b5fd;">
+                </strong>
+
+            </div>
+
+            <p style="color: #a5aec3;
+                      font-size: 12px;
+                      margin-top: 12px;">
+
+                Görev türüne ve önceliğine göre
+                otomatik hesaplanır.
+
+            </p>
+
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Görevi Kaydet
+        </button>
+
+    </form>
+
+</dialog>
+
+<!-- ARAMA VE FİLTRELEME -->
+
+<section class="panel">
+
+    <form asp-action="Index"
+          method="get"
+          class="filter-bar">
+
+        <input type="text"
+               name="arama"
+               value="@arama"
+               placeholder="Görev ara..." />
+
+        <select name="projeId">
+
+            <option value="">Tüm Projeler</option>
+
+            @foreach (var proje in Model.Projeler)
+            {
+                <option value="@proje.Id"
+                        selected="@(seciliProje == proje.Id)">
+                    @proje.Ad
+                </option>
+            }
+
+        </select>
+
+        <select name="durum">
+
+            <option value="">Tüm Durumlar</option>
+
+            <option value="Yapilacak"
+                    selected="@(durum == "Yapilacak")">
+                Yapılacak
+            </option>
+
+            <option value="DevamEdiyor"
+                    selected="@(durum == "DevamEdiyor")">
+                Devam Ediyor
+            </option>
+
+            <option value="Tamamlandi"
+                    selected="@(durum == "Tamamlandi")">
+                Tamamlandı
+            </option>
+
+            <option value="Geciken"
+                    selected="@(durum == "Geciken")">
+                Geciken
+            </option>
+
+        </select>
+
+        <button type="submit" class="btn btn-primary">
+            Filtrele
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Temizle
+        </a>
+
+    </form>
+
+</section>
+
+<!-- GÖREV LİSTESİ -->
+
+<section class="panel">
+
+    <div class="section-heading">
+
+        <h2>Görev Listesi</h2>
+
+        <span>@kayitlar.Count kayıt</span>
+
+    </div>
+
+    @if (kayitlar.Count == 0)
+    {
+        <p>Gösterilecek görev bulunamadı.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+
+            <table class="data-table">
+
+                <thead>
+
+                    <tr>
+                        <th>ID</th>
+                        <th>Görev</th>
+                        <th>Proje</th>
+                        <th>Durum</th>
+                        <th>Son Tarih</th>
+                        <th>Çalışan</th>
+                        <th>İşlemler</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var kayit in kayitlar)
+                    {
+                        var isKalemi = kayit.Is;
+
+                        <tr>
+
+                            <td>@isKalemi.Id</td>
+
+                            <td>
+
+                                <strong>@isKalemi.Baslik</strong>
+
+                                <p>@isKalemi.Aciklama</p>
+
+                                @if (isKalemi is Gorev gorev)
+                                {
+                                    <small>
+
+                                        Görev -
+
+                                        @(gorev.Oncelik == 3
+                                            ? "Yüksek"
+                                            : gorev.Oncelik == 2
+                                                ? "Orta"
+                                                : "Düşük")
+
+                                        öncelik
+
+                                    </small>
+                                }
+                                else if (isKalemi is HataKaydi hata)
+                                {
+                                    <small>
+
+                                        Hata Kaydı -
+
+                                        @(hata.KritikMi
+                                            ? "Kritik"
+                                            : "Normal")
+
+                                    </small>
+                                }
+                                else if (isKalemi is Arastirma arastirma)
+                                {
+                                    <small>
+                                        Araştırma - @arastirma.Konu
+                                    </small>
+                                }
+
+                            </td>
+
+                            <td>@kayit.Proje.Ad</td>
+
+                            <td>
+
+                                @if (isKalemi.Durum == IsDurumu.Tamamlandi)
+                                {
+                                    <span class="status status-success">
+                                        Tamamlandı
+                                    </span>
+                                }
+                                else if (isKalemi.Durum == IsDurumu.DevamEdiyor)
+                                {
+                                    <span class="status status-progress">
+                                        Devam Ediyor
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status status-pending">
+                                        Yapılacak
+                                    </span>
+                                }
+
+                            </td>
+
+                            <td>
+
+                                @isKalemi.SonTarih.ToString("dd.MM.yyyy")
+
+                                <p>
+                                    @isKalemi.TeslimSuresiGun() gün
+                                    teslim süresi
+                                </p>
+
+                                @if (isKalemi.GeciktiMi())
+                                {
+                                    <p class="text-danger">
+                                        Gecikti
+                                    </p>
+                                }
+
+                            </td>
+
+                            <td>
+
+                                @(isKalemi.AtananCalisan?.AdSoyad
+                                    ?? "Atanmamış")
+
+                            </td>
+
+                            <td>
+
+                                @if (isKalemi.Durum != IsDurumu.Tamamlandi)
+                                {
+                                    <div class="action-group">
+
+                                        <form asp-action="Ata"
+                                              method="post"
+                                              class="action-group">
+
+                                            <input type="hidden"
+                                                   name="isId"
+                                                   value="@isKalemi.Id" />
+
+                                            <input type="hidden"
+                                                   name="projeId"
+                                                   value="@seciliProje" />
+
+                                            <select name="calisanId" required>
+
+                                                <option value="">
+                                                    Çalışan seç
+                                                </option>
+
+                                                @foreach (var calisan in Model.Calisanlar)
+                                                {
+                                                    <option value="@calisan.Id"
+                                                            selected="@(isKalemi.AtananCalisan?.Id == calisan.Id)">
+
+                                                        @calisan.AdSoyad
+                                                        (@calisan.AktifIsSayisi()/5)
+
+                                                    </option>
+                                                }
+
+                                            </select>
+
+                                            <button type="submit"
+                                                    class="btn btn-secondary">
+                                                Ata
+                                            </button>
+
+                                        </form>
+
+                                        @if (isKalemi.AtananCalisan != null)
+                                        {
+                                            <form asp-action="Tamamla"
+                                                  method="post">
+
+                                                <input type="hidden"
+                                                       name="isId"
+                                                       value="@isKalemi.Id" />
+
+                                                <input type="hidden"
+                                                       name="projeId"
+                                                       value="@seciliProje" />
+
+                                                <button type="submit"
+                                                        class="btn btn-success">
+                                                    Tamamla
+                                                </button>
+
+                                            </form>
+                                        }
+
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-success">
+                                        Tamamlandı
+                                    </span>
+                                }
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>
+
+<!-- JAVASCRIPT KODLARI -->
+
+<script>
+
+    function gorevFormunuAc() {
+
+        turDegistir();
+
+        document.getElementById("gorevFormu").showModal();
+    }
+
+    function turDegistir() {
+
+        const tur =
+            document.getElementById("gorevTuru").value;
+
+        document.getElementById("oncelikAlani").hidden =
+            tur !== "1";
+
+        document.getElementById("kritikAlani").hidden =
+            tur !== "2";
+
+        document.getElementById("konuAlani").hidden =
+            tur !== "3";
+
+        document.getElementById("arastirmaKonusu").required =
+            tur === "3";
+
+        teslimTarihiHesapla();
+    }
+
+    function teslimTarihiHesapla() {
+
+        const tur =
+            document.getElementById("gorevTuru").value;
+
+        const oncelik =
+            document.getElementById("oncelikSecimi").value;
+
+        const kritikMi =
+            document.getElementById("kritikSecimi").checked;
+
+        let gun = 0;
+
+        if (tur === "1") {
+
+            if (oncelik === "1") {
+
+                gun = 14;
+
+            }
+            else if (oncelik === "2") {
+
+                gun = 7;
+
+            }
+            else {
+
+                gun = 3;
+
+            }
+
+        }
+        else if (tur === "2") {
+
+            if (kritikMi) {
+
+                gun = 1;
+
+            }
+            else {
+
+                gun = 3;
+
+            }
+
+        }
+        else if (tur === "3") {
+
+            gun = 14;
+
+        }
+
+        const bugun = new Date();
+
+        const sonTarih = new Date(bugun);
+
+        sonTarih.setDate(
+            bugun.getDate() + gun
+        );
+
+        document.getElementById("teslimSuresi").textContent =
+            gun + " gün";
+
+        document.getElementById("sonTeslimTarihi").textContent =
+            sonTarih.toLocaleDateString("tr-TR", {
+
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric"
+
+            });
+    }
+
+    turDegistir();
+
+</script>

@@ -1,0 +1,233 @@
+@model ProjeYonetimi
+
+@{
+    ViewData["Title"] = "Projeler";
+}
+
+<div class="page-heading">
+
+    <div>
+        <h1>Projeler</h1>
+        <p>Projelerinizi oluşturun ve yönetin.</p>
+    </div>
+
+    <button type="button"
+            class="btn btn-primary"
+            onclick="document.getElementById('projeFormu').showModal()">
+        + Yeni Proje
+    </button>
+
+</div>
+
+<dialog id="projeFormu" class="modal-form">
+
+    <div class="section-heading">
+        <h2>Yeni Proje Oluştur</h2>
+
+        <button type="button"
+                class="btn btn-secondary"
+                onclick="document.getElementById('projeFormu').close()">
+            Kapat
+        </button>
+    </div>
+
+    <form asp-controller="Projeler"
+          asp-action="Ekle"
+          method="post"
+          class="form-grid">
+
+        <label>Proje Adı</label>
+
+        <input type="text"
+               name="ad"
+               placeholder="Proje adını giriniz"
+               required />
+
+        <label>Açıklama</label>
+
+        <textarea name="aciklama"
+                  placeholder="Proje açıklaması"
+                  rows="3"></textarea>
+
+        <label>Başlangıç Tarihi</label>
+
+        <input type="date"
+               name="baslangicTarihi"
+               value="@DateTime.Today.ToString("yyyy-MM-dd")"
+               required />
+
+        <label>Bitiş Tarihi</label>
+
+        <input type="date"
+               name="bitisTarihi"
+               value="@DateTime.Today.AddDays(30).ToString("yyyy-MM-dd")"
+               required />
+
+        <button type="submit" class="btn btn-primary">
+            Projeyi Kaydet
+        </button>
+
+    </form>
+
+</dialog>
+
+<section class="panel">
+
+    <div class="section-heading">
+        <h2>Tüm Projeler</h2>
+        <span>@Model.Projeler.Count proje</span>
+    </div>
+
+    @if (Model.Projeler.Count == 0)
+    {
+        <p>Henüz kayıtlı proje bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Proje</th>
+                        <th>Başlangıç</th>
+                        <th>Bitiş</th>
+                        <th>Görevler</th>
+                        <th>İlerleme</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var proje in Model.Projeler)
+                    {
+                        <tr>
+
+                            <td>@proje.Id</td>
+
+                            <td>
+                                <strong>@proje.Ad</strong>
+                                <p>@proje.Aciklama</p>
+                            </td>
+
+                            <td>
+                                @proje.BaslangicTarihi.ToString("dd.MM.yyyy")
+                            </td>
+
+                            <td>
+                                @proje.BitisTarihi.ToString("dd.MM.yyyy")
+                            </td>
+
+                            <td>@proje.IsKalemleri.Count</td>
+
+                            <td>%@proje.IlerlemeYuzdesi()</td>
+
+                            <td>
+
+                                <div class="action-group">
+
+                                    <a asp-controller="Gorevler"
+                                       asp-action="Index"
+                                       asp-route-projeId="@proje.Id"
+                                       class="btn btn-secondary">
+                                        Görevler
+                                    </a>
+
+                                    <button type="button"
+                                            class="btn btn-secondary"
+                                            onclick="document.getElementById('duzenle-@proje.Id').showModal()">
+                                        Düzenle
+                                    </button>
+
+                                    <form asp-action="Sil"
+                                          method="post"
+                                          onsubmit="return confirm('Bu proje ve varsa tamamlanmış görevleri silinecek. Emin misiniz?');">
+
+                                        <input type="hidden"
+                                               name="id"
+                                               value="@proje.Id" />
+
+                                        <button type="submit"
+                                                class="btn btn-danger">
+                                            Sil
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</section>
+
+@foreach (var proje in Model.Projeler)
+{
+    <dialog id="duzenle-@proje.Id" class="modal-form">
+
+        <div class="section-heading">
+
+            <h2>Projeyi Düzenle</h2>
+
+            <button type="button"
+                    class="btn btn-secondary"
+                    onclick="document.getElementById('duzenle-@proje.Id').close()">
+                Kapat
+            </button>
+
+        </div>
+
+        <form asp-action="Duzenle"
+              method="post"
+              class="form-grid">
+
+            <input type="hidden"
+                   name="id"
+                   value="@proje.Id" />
+
+            <label>Proje Adı</label>
+
+            <input type="text"
+                   name="ad"
+                   value="@proje.Ad"
+                   required />
+
+            <label>Açıklama</label>
+
+            <textarea name="aciklama"
+                      rows="3">@proje.Aciklama</textarea>
+
+            <label>Başlangıç Tarihi</label>
+
+            <input type="date"
+                   name="baslangicTarihi"
+                   value="@proje.BaslangicTarihi.ToString("yyyy-MM-dd")"
+                   required />
+
+            <label>Bitiş Tarihi</label>
+
+            <input type="date"
+                   name="bitisTarihi"
+                   value="@proje.BitisTarihi.ToString("yyyy-MM-dd")"
+                   required />
+
+            <button type="submit" class="btn btn-primary">
+                Değişiklikleri Kaydet
+            </button>
+
+        </form>
+
+    </dialog>
+}

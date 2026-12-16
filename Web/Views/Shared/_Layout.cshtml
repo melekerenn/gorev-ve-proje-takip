@@ -1,0 +1,149 @@
+﻿@{
+    var aktifSayfa =
+        ViewContext.RouteData.Values["controller"]?.ToString();
+}
+
+<!DOCTYPE html>
+
+<html lang="tr">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - TaskFlow</title>
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="brand">
+
+            <div class="brand-icon">✓</div>
+
+            <div>
+                <strong>TaskFlow</strong>
+                <small>Proje Yönetim Sistemi</small>
+            </div>
+
+        </a>
+
+        <div class="nav-title">YÖNETİM PANELİ</div>
+
+        <nav class="navigation">
+
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="nav-link @(aktifSayfa == "Home" ? "active" : "")">
+
+                <span class="nav-icon">⌂</span>
+                Ana Sayfa
+
+            </a>
+
+            <a asp-controller="Projeler"
+               asp-action="Index"
+               class="nav-link @(aktifSayfa == "Projeler" ? "active" : "")">
+
+                <span class="nav-icon">▣</span>
+                Projeler
+
+            </a>
+
+            <a asp-controller="Gorevler"
+               asp-action="Index"
+               class="nav-link @(aktifSayfa == "Gorevler" ? "active" : "")">
+
+                <span class="nav-icon">☷</span>
+                Görevler
+
+            </a>
+
+            <a asp-controller="Calisanlar"
+               asp-action="Index"
+               class="nav-link @(aktifSayfa == "Calisanlar" ? "active" : "")">
+
+                <span class="nav-icon">♙</span>
+                Çalışanlar
+
+            </a>
+
+            <a asp-controller="Raporlar"
+               asp-action="Index"
+               class="nav-link @(aktifSayfa == "Raporlar" ? "active" : "")">
+
+                <span class="nav-icon">▥</span>
+                Raporlar
+
+            </a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <strong>TaskFlow</strong>
+            <small>Görev ve Proje Takip Uygulaması</small>
+
+        </div>
+
+    </aside>
+
+    <div class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                TaskFlow / @ViewData["Title"]
+            </div>
+
+            <div>
+                @DateTime.Today.ToString("dd.MM.yyyy")
+            </div>
+
+        </header>
+
+        <main class="content">
+
+            @if (TempData["Basari"] is string basari)
+            {
+                <div class="alert alert-success">
+                    @basari
+                </div>
+            }
+
+            @if (TempData["Hata"] is string hata)
+            {
+                <div class="alert alert-danger">
+                    @hata
+                </div>
+            }
+
+            @RenderBody()
+
+        </main>
+
+        <footer class="footer">
+
+            TaskFlow © @DateTime.Today.Year
+            — Görev ve Proje Takip Sistemi
+
+        </footer>
+
+    </div>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+
+</html>
