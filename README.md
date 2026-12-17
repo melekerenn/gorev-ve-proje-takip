@@ -30,10 +30,13 @@ ve iş kurallarını kullanmaktadır.
 - Görev, hata kaydı ve araştırma oluşturma
 - Çalışanlara görev atama
 - Görevleri tamamlama
+- Web üzerinden görev düzenleme ve silme
+- Görev silmeden önce kullanıcı onayı
+- Görev düzenlerken otomatik teslim tarihi güncelleme
 - Otomatik teslim tarihi hesaplama
 - Geciken görevleri raporlama
 - Çalışan başına en fazla 5 aktif görev kontrolü
-- Web üzerinden proje ekleme ve düzenleme
+- Web üzerinden proje ekleme, düzenleme ve silme
 - Proje ilerleme yüzdesi hesaplama
 - JSON ile kalıcı veri kaydetme ve yükleme
 - Geçersiz işlemlerde hata yönetimi
