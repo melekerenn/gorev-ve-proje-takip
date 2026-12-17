@@ -495,7 +495,34 @@
                                         Tamamlandı
                                     </span>
                                 }
+<div class="action-group" style="margin-top: 8px;">
 
+    <button type="button"
+            class="btn btn-secondary"
+            onclick="document.getElementById('duzenle-@isKalemi.Id').showModal()">
+        Düzenle
+    </button>
+
+    <form asp-action="Sil"
+          method="post"
+          onsubmit="return confirm('Bu görevi silmek istediğinize emin misiniz?');">
+
+        <input type="hidden"
+               name="isId"
+               value="@isKalemi.Id" />
+
+        <input type="hidden"
+               name="projeId"
+               value="@seciliProje" />
+
+        <button type="submit"
+                class="btn btn-danger">
+            Sil
+        </button>
+
+    </form>
+
+</div>
                             </td>
 
                         </tr>
@@ -509,9 +536,171 @@
     }
 
 </section>
+@foreach (var kayit in kayitlar)
+{
+    var isKalemi = kayit.Is;
 
+    <dialog id="duzenle-@isKalemi.Id" class="modal-form">
+
+        <div class="section-heading">
+
+            <h2>Görevi Düzenle</h2>
+
+            <button type="button"
+                    class="btn btn-secondary"
+                    onclick="this.closest('dialog').close()">
+                Kapat
+            </button>
+
+        </div>
+
+        <form asp-action="Duzenle"
+              method="post"
+              class="form-grid">
+
+            <input type="hidden"
+                   name="isId"
+                   value="@isKalemi.Id" />
+
+            <input type="hidden"
+                   name="projeId"
+                   value="@seciliProje" />
+
+            <label>Başlık</label>
+
+            <input type="text"
+                   name="baslik"
+                   value="@isKalemi.Baslik"
+                   required />
+
+            <label>Açıklama</label>
+
+            <textarea name="aciklama"
+                      rows="3">@isKalemi.Aciklama</textarea>
+
+            @if (isKalemi is Gorev gorev)
+            {
+                <label>Öncelik</label>
+
+                <select name="oncelik">
+
+                    <option value="1"
+                            selected="@(gorev.Oncelik == 1)">
+                        Düşük
+                    </option>
+
+                    <option value="2"
+                            selected="@(gorev.Oncelik == 2)">
+                        Orta
+                    </option>
+
+                    <option value="3"
+                            selected="@(gorev.Oncelik == 3)">
+                        Yüksek
+                    </option>
+
+                </select>
+            }
+            else if (isKalemi is HataKaydi hata)
+            {
+                <label>
+                    <input type="checkbox"
+                           name="kritikMi"
+                           value="true"
+                           checked="@hata.KritikMi" />
+
+                    Kritik hata
+                </label>
+            }
+            else if (isKalemi is Arastirma arastirma)
+            {
+                <label>Araştırma Konusu</label>
+
+                <input type="text"
+                       name="konu"
+                       value="@arastirma.Konu"
+                       required />
+            }
+<div class="teslim-onizleme"
+     data-baslangic="@isKalemi.OlusturmaTarihi.ToString("yyyy-MM-dd")"
+     style="background: #111827;
+            border: 1px solid #46516b;
+            border-radius: 8px;
+            padding: 16px;">
+
+    <p>
+        Teslim Süresi:
+        <strong class="duzenleme-sure"
+                style="color: #c4b5fd;">
+            @isKalemi.TeslimSuresiGun() gün
+        </strong>
+    </p>
+
+    <p>
+        Son Teslim Tarihi:
+        <strong class="duzenleme-tarih"
+                style="color: #c4b5fd;">
+            @isKalemi.SonTarih.ToString("dd.MM.yyyy")
+        </strong>
+    </p>
+
+</div>
+            <button type="submit"
+                    class="btn btn-primary">
+                Değişiklikleri Kaydet
+            </button>1
+
+        </form>
+
+    </dialog>
+}
 <!-- JAVASCRIPT KODLARI -->
+document.querySelectorAll(".teslim-onizleme").forEach(function (alan) {
 
+    const form = alan.closest("form");
+
+    function tarihGuncelle() {
+
+        const oncelik = form.querySelector('[name="oncelik"]');
+        const kritik = form.querySelector('[name="kritikMi"]');
+
+        let gun = 14;
+
+        if (oncelik) {
+
+            if (oncelik.value === "1")
+                gun = 14;
+            else if (oncelik.value === "2")
+                gun = 7;
+            else
+                gun = 3;
+
+        }
+        else if (kritik) {
+
+            gun = kritik.checked ? 1 : 3;
+
+        }
+
+        const tarih = new Date(
+            alan.dataset.baslangic + "T00:00:00"
+        );
+
+        tarih.setDate(tarih.getDate() + gun);
+
+        alan.querySelector(".duzenleme-sure").textContent =
+            gun + " gün";
+
+        alan.querySelector(".duzenleme-tarih").textContent =
+            tarih.toLocaleDateString("tr-TR");
+
+    }
+
+    form.addEventListener("change", tarihGuncelle);
+
+    tarihGuncelle();
+
+});
 <script>
 
     function gorevFormunuAc() {

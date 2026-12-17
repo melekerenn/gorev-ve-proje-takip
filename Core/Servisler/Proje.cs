@@ -156,6 +156,58 @@ namespace GorevTakipKonsol.Servisler
             _isKalemleri.Add(isKalemi);
         }
 
+
+        public void IsKalemiDuzenle(
+            int isId,
+            string baslik,
+            string aciklama,
+            int oncelik,
+            bool kritikMi,
+            string konu)
+        {
+            IsKalemi isKalemi =
+                _isKalemleri.Find(i => i.Id == isId)
+                ?? throw new GecersizIslemException(
+                    "İş kalemi bulunamadı.");
+
+            if (string.IsNullOrWhiteSpace(baslik))
+            {
+                throw new GecersizIslemException(
+                    "Başlık boş olamaz.");
+            }
+
+            if (isKalemi is Gorev gorev)
+            {
+                gorev.Oncelik = oncelik;
+            }
+            else if (isKalemi is HataKaydi hata)
+            {
+                hata.KritikMi = kritikMi;
+            }
+            else if (isKalemi is Arastirma arastirma)
+            {
+                arastirma.Konu = konu;
+            }
+
+            isKalemi.Baslik = baslik;
+            isKalemi.Aciklama = aciklama;
+        }
+
+        public void IsKalemiSil(int isId)
+        {
+            IsKalemi isKalemi =
+                _isKalemleri.Find(i => i.Id == isId)
+                ?? throw new GecersizIslemException(
+                    "İş kalemi bulunamadı.");
+
+            if (isKalemi.AtananCalisan != null)
+            {
+                isKalemi.AtananCalisan.IsCikar(isKalemi);
+            }
+
+            _isKalemleri.Remove(isKalemi);
+        }
+
         public List<IAranabilir> Ara(string metin)
         {
             if (string.IsNullOrWhiteSpace(metin))
