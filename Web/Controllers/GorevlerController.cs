@@ -92,6 +92,44 @@ namespace gorev_ve_proje_takip.Controllers
             }, "Görev tamamlandı.", projeId);
         }
 
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Duzenle(
+            int isId,
+            string baslik,
+            string? aciklama,
+            int oncelik,
+            bool kritikMi,
+            string? konu,
+            int? projeId)
+        {
+            return IslemYap(() =>
+            {
+                _yonetim.IsDuzenle(
+                    isId,
+                    baslik,
+                    aciklama ?? "",
+                    oncelik,
+                    kritikMi,
+                    konu ?? "");
+
+            }, "Görev başarıyla güncellendi.", projeId);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Sil(
+            int isId,
+            int? projeId)
+        {
+            return IslemYap(() =>
+            {
+                _yonetim.IsSil(isId);
+
+            }, "Görev başarıyla silindi.", projeId);
+        }
+
         private IActionResult IslemYap(
             Action islem,
             string mesaj,

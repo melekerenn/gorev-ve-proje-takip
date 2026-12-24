@@ -453,6 +453,37 @@ namespace GorevTakipKonsol.Servisler
             Kaydet();
         }
 
+
+        public void IsDuzenle(
+            int isId,
+            string baslik,
+            string aciklama,
+            int oncelik,
+            bool kritikMi,
+            string konu)
+        {
+            Proje proje = IsinProjesiniBul(isId);
+
+            proje.IsKalemiDuzenle(
+                isId,
+                baslik,
+                aciklama,
+                oncelik,
+                kritikMi,
+                konu);
+
+            Kaydet();
+        }
+
+        public void IsSil(int isId)
+        {
+            Proje proje = IsinProjesiniBul(isId);
+
+            proje.IsKalemiSil(isId);
+
+            Kaydet();
+        }
+
         public void Ata(int isId, int calisanId)
         {
             Proje proje = IsinProjesiniBul(isId);
